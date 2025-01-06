@@ -105,12 +105,16 @@ passport.use(new LocalStrategy(User.authenticate()));
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
+//req count model
+const Count = require("./models/reqcount.js");
+
 //we access this all infomation in pages.
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currAdmin = req.session.admin;
   res.locals.currUser = req.user;
+  res.locals.visited = await Count.countDocuments();
   return next();
 });
 
@@ -123,8 +127,11 @@ const Category = require("./models/category.js");
 
 let randSort = require("./utils/sortRandom.js");
 app.get("/",wrapAsync( async (req, res) => {
+  let reqcount = new Count({count: 1});
+  await reqcount.save();
 
-  let items = await Item.aggregate([{$sample: {size: 20}}]);;
+
+  let items = await Item.aggregate([{$sample: {size: 20}}]);
    
   let categorys = await Category.find();
   items = randSort(items);
